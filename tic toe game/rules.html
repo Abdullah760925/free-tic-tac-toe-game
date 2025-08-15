@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Game Rules | Free Tic Tac Toe Pro</title>
+  <meta name="description" content="Learn how to play Tic Tac Toe Pro with these simple rules. Get ready for an exciting 2-player experience!">
+  <link rel="icon" href="/images/tic-tac-toe.png" type="image/x-icon">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --primary: #ec4899;
+      --secondary: #3b82f6;
+      --dark-bg: radial-gradient(circle at center, #0f172a, #1e293b);
+      --light-bg: radial-gradient(circle at center, #f3f4f6, #e5e7eb);
+      --dark-text: white;
+      --light-text: #1f2937;
+      --dark-rules-bg: rgba(255,255,255,0.08);
+      --light-rules-bg: rgba(255,255,255,0.8);
+      --dark-rules-border: rgba(255,255,255,0.1);
+      --light-rules-border: rgba(0,0,0,0.1);
+    }
+    
+    * {
+      box-sizing: border-box;
+    }
+    
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: 'Poppins', sans-serif;
+      background: var(--dark-bg);
+      color: var(--dark-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+      text-align: center;
+      position: relative;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    body.light-mode {
+      background: var(--light-bg);
+      color: var(--light-text);
+    }
+
+    .light-mode .rules {
+      background: var(--light-rules-bg);
+      border-color: var(--light-rules-border);
+      color: var(--light-text);
+    }
+
+    .light-mode .floating {
+      opacity: 0.15;
+      color: #4b5563;
+    }
+
+    /* Enhanced floating elements - smaller on mobile */
+    .floating {
+      position: absolute;
+      font-size: 3rem;
+      opacity: 0.1;
+      animation: float 15s linear infinite;
+      z-index: 0;
+      filter: drop-shadow(0 0 8px rgba(255,255,255,0.3));
+    }
+    @media (min-width: 768px) {
+      .floating {
+        font-size: 5rem;
+      }
+    }
+    @keyframes float {
+      0% { 
+        transform: translateY(100vh) rotate(0deg) scale(0.8);
+        opacity: 0;
+      }
+      20% { opacity: 0.1; }
+      80% { opacity: 0.1; }
+      100% { 
+        transform: translateY(-20vh) rotate(360deg) scale(1.2);
+        opacity: 0;
+      }
+    }
+
+    /* Modern countdown container - responsive sizing */
+    .countdown-container {
+      position: relative;
+      width: 150px;
+      height: 150px;
+      margin: 0 auto 20px;
+      filter: drop-shadow(0 0 15px rgba(59, 130, 246, 0.5));
+    }
+    @media (min-width: 768px) {
+      .countdown-container {
+        width: 220px;
+        height: 220px;
+        margin-bottom: 30px;
+      }
+    }
+    svg {
+      transform: rotate(-90deg);
+      width: 100%;
+      height: 100%;
+    }
+    .count-text {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 2rem;
+      font-weight: bold;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 0 10px rgba(255,255,255,0.2);
+    }
+    @media (min-width: 768px) {
+      .count-text {
+        font-size: 3rem;
+      }
+    }
+    .pulse {
+      animation: pulse 1.5s infinite, colorshift 4s infinite alternate;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); }
+      50% { transform: translate(-50%, -50%) scale(1.15); }
+    }
+    @keyframes colorshift {
+      0% { filter: hue-rotate(0deg); }
+      100% { filter: hue-rotate(20deg); }
+    }
+
+    /* Enhanced rules box - full width on mobile */
+    .rules {
+      width: 100%;
+      max-width: 550px;
+      margin: 0 auto;
+      background: var(--dark-rules-bg);
+      padding: 20px;
+      border-radius: 12px;
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--dark-rules-border);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+      position: relative;
+      overflow: hidden;
+      z-index: 1;
+      transition: background 0.3s ease, border-color 0.3s ease;
+    }
+    @media (min-width: 768px) {
+      .rules {
+        padding: 25px;
+        border-radius: 16px;
+      }
+    }
+    .rules::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: linear-gradient(
+        45deg,
+        transparent 0%,
+        rgba(255,255,255,0.03) 50%,
+        transparent 100%
+      );
+      animation: shine 6s infinite linear;
+      z-index: -1;
+    }
+    .light-mode .rules::before {
+      background: linear-gradient(
+        45deg,
+        transparent 0%,
+        rgba(0,0,0,0.03) 50%,
+        transparent 100%
+      );
+    }
+    @keyframes shine {
+      0% { transform: rotate(0deg) translate(-30%, -30%); }
+      100% { transform: rotate(360deg) translate(-30%, -30%); }
+    }
+    .rules h2 {
+      font-size: 1.5rem;
+      margin-bottom: 15px;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      display: inline-block;
+    }
+    @media (min-width: 768px) {
+      .rules h2 {
+        font-size: 2rem;
+        margin-bottom: 20px;
+      }
+    }
+    .rules ul {
+      text-align: left;
+      padding-left: 0;
+      list-style-type: none;
+      margin: 0;
+    }
+    .rules li {
+      margin-bottom: 10px;
+      padding-left: 28px;
+      position: relative;
+      line-height: 1.5;
+      font-size: 0.9rem;
+    }
+    @media (min-width: 768px) {
+      .rules li {
+        margin-bottom: 12px;
+        font-size: 1rem;
+        line-height: 1.6;
+      }
+    }
+    .rules li::before {
+      content: '→';
+      position: absolute;
+      left: 10px;
+      color: var(--primary);
+      font-weight: bold;
+    }
+
+    /* Modern skip button - better mobile sizing */
+    .skip {
+      position: fixed;
+      top: 15px;
+      right: 15px;
+      background: linear-gradient(135deg, #ff4757, #ff6b81);
+      border: none;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      border-radius: 6px;
+      color: white;
+      cursor: pointer;
+      font-weight: 600;
+      box-shadow: 0 4px 15px rgba(255, 71, 87, 0.4);
+      transition: all 0.3s ease;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    @media (min-width: 768px) {
+      .skip {
+        top: 25px;
+        right: 25px;
+        padding: 12px 18px;
+        font-size: 1rem;
+        border-radius: 8px;
+      }
+    }
+    .skip:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(255, 71, 87, 0.6);
+    }
+    .skip:active {
+      transform: translateY(0);
+    }
+
+    /* Content container for better mobile spacing */
+    .content {
+      width: 100%;
+      max-width: 600px;
+      padding: 20px 0;
+    }
+    @media (min-width: 768px) {
+      .content {
+        padding: 40px 0;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Floating background elements -->
+<span class="floating" style="left:5%; animation-delay:0s;">❌</span>
+<span class="floating" style="left:50%; animation-delay:3s;">⭕</span>
+<span class="floating" style="left:90%; animation-delay:6s;">❌</span>
+<span class="floating" style="left:20%; animation-delay:9s;">⭕</span>
+<span class="floating" style="left:70%; animation-delay:12s;">❌</span>
+
+<!-- Skip button with icon -->
+<button class="skip" onclick="window.location.href='index2.html'">
+  <span>Skip</span>
+  <span>⏩</span>
+</button>
+
+<div class="content">
+  <!-- Animated countdown circle -->
+  <div class="countdown-container">
+    <svg viewBox="0 0 220 220">
+      <circle cx="110" cy="110" r="100" stroke="url(#gradient)" 
+              stroke-width="8" fill="none" stroke-linecap="round" 
+              stroke-dasharray="628" stroke-dashoffset="0"></circle>
+      <defs>
+        <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#ec4899"/>
+          <stop offset="100%" stop-color="#3b82f6"/>
+        </linearGradient>
+      </defs>
+    </svg>
+    <div class="count-text pulse" id="countdown">10</div>
+  </div>
+
+  <!-- Enhanced rules box -->
+  <div class="rules">
+    <h2 class="pulse">📜 Game Rules</h2>
+    <ul>
+      <li>Two players take turns marking ❌ or ⭕ in empty cells</li>
+      <li>The first to align three marks vertically, horizontally, or diagonally wins</li>
+      <li>No undo — once you choose, it's locked in</li>
+      <li>Be quick! Keep the pace for more fun</li>
+      <li>Respect turns and enjoy fair play</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+  // Theme synchronization with index.html
+  (function syncTheme() {
+    try {
+      const theme = localStorage.getItem('theme'); // Same key used in index.html
+      if (theme === 'light') {
+        document.body.classList.add('light-mode');
+      } else {
+        // Default to dark if no preference or system preference
+        const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (!systemDark && !theme) {
+          document.body.classList.add('light-mode');
+        }
+      }
+    } catch(e) {
+      console.log("Theme sync error:", e);
+    }
+  })();
+
+  // Enhanced countdown with smooth animation
+  let timeLeft = 10;
+  const countdownEl = document.getElementById("countdown");
+  const circle = document.querySelector("circle");
+  const circumference = 2 * Math.PI * 100;
+  let startTime = Date.now();
+  const duration = 10000; // 10 seconds
+
+  circle.style.strokeDasharray = circumference;
+  circle.style.strokeDashoffset = 0;
+
+  function animateCountdown() {
+    const elapsed = Date.now() - startTime;
+    const remaining = Math.max(0, duration - elapsed);
+    timeLeft = Math.ceil(remaining / 1000);
+    
+    countdownEl.textContent = timeLeft;
+    circle.style.strokeDashoffset = circumference * (remaining / duration);
+    
+    // Color intensity effect
+    const intensity = 1 - (elapsed / duration);
+    countdownEl.style.opacity = 0.7 + (intensity * 0.3);
+    
+    if (remaining > 0) {
+      requestAnimationFrame(animateCountdown);
+    } else {
+      window.location.href = "index2.html";
+    }
+  }
+
+  // Start countdown
+  requestAnimationFrame(animateCountdown);
+</script>
+
+</body>
+</html>

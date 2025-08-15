@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Play-Ultimate Tic Tac Toe</title>
+<!-- Favicon -->
+<link rel="icon" href="/images/tic-tac-toe.png" type="image/x-icon">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  // Theme sync with index.html
+  (function syncTheme() {
+    try {
+      const theme = localStorage.getItem('theme'); // Same key as index.html
+      if (theme === 'light') {
+        document.documentElement.classList.remove('dark');
+        document.body.classList.add('light-mode');
+      } else {
+        document.documentElement.classList.add('dark');
+        document.body.classList.remove('light-mode');
+      }
+    } catch(e) {
+      console.log("Theme sync error:", e);
+    }
+  })();
+</script>
+<style>
+  :root {
+    --pink: #ec4899;
+    --blue: #3b82f6;
+    --bg: #0b1020;
+    --light-bg: #f3f4f6;
+    --light-text: #1f2937;
+  }
+  body {
+    background: linear-gradient(180deg,#071026 0%, #0b1020 100%);
+    min-height: 100vh;
+    color: #eef2ff;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    overflow: hidden;
+    transition: background 0.3s ease, color 0.3s ease;
+  }
+  body.light-mode {
+    background: var(--light-bg);
+    color: var(--light-text);
+  }
+  .light-mode .modal-bg {
+    background: rgba(255,255,255,0.7);
+  }
+  .light-mode .cell {
+    background: linear-gradient(180deg,#ffffff,#f1f5f9);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+  }
+  .light-mode .celebrate-bg {
+    background: rgba(255,255,255,0.9);
+    border-color: rgba(0,0,0,0.1);
+  }
+  .modal-bg {
+    background: rgba(3,7,18,.6);
+    backdrop-filter: blur(6px);
+  }
+  .ring-svg { 
+    width: 56px;
+    height: 56px; 
+    transform: rotate(-90deg); 
+  }
+  .ring-svg circle { 
+    transition: stroke-dashoffset .35s linear; 
+    transform: rotate(0deg); 
+    transform-origin: center; 
+  }
+  .cell {
+    background: linear-gradient(180deg,#0f1724,#0b1020);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+    box-shadow: 0 6px 20px rgba(2,6,23,.6);
+  }
+  .cell svg {
+    width: 64%;
+    height: 64%;
+  }
+  .balloon {
+    position: absolute;
+    width: 36px;
+    height: 48px;
+    border-radius: 50% 50% 50% 50%;
+    opacity: 0;
+    transform: translateY(-20px) scale(.8);
+    animation: balloonUp 3s linear forwards;
+    box-shadow: 0 6px 12px rgba(0,0,0,.25);
+  }
+  @keyframes balloonUp { 
+    0% { opacity: 0; transform: translateY(20px) scale(.8); } 
+    20% { opacity: 1; } 
+    100% { transform: translateY(-110vh) scale(1); } 
+  }
+  .confetti {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    opacity: 0;
+    z-index: 100;
+    animation: confettiFall 3s linear forwards;
+  }
+  @keyframes confettiFall {
+    0% { transform: translateY(0) rotate(0deg) translateX(0); opacity: 1; }
+    100% { transform: translateY(100vh) rotate(720deg) translateX(100px); opacity: 0; }
+  }
+  .celebrate-bg {
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(10px);
+    border: 2px solid rgba(255,255,255,0.1);
+  }
+  .winner-glow {
+    text-shadow: 0 0 15px rgba(236,72,153,0.8), 0 0 30px rgba(59,130,246,0.8);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+    100% { transform: scale(1); }
+  }
+  .dev-credit {
+    position: fixed;
+    bottom: 10px;
+    right: 10px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.5);
+    z-index: 100;
+  }
+  .light-mode .dev-credit {
+    color: rgba(0,0,0,0.5);
+  }
+  @media (max-width: 640px) {
+    .ring-svg { width: 48px; height: 48px; }
+    .cell svg { width: 72%; height: 72%; }
+    .dev-credit {
+      font-size: 10px;
+      bottom: 5px;
+      right: 5px;
+    }
+  }
+</style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-6">
+
+<!-- NAME MODAL -->
+<div id="nameModal" class="fixed inset-0 flex items-center justify-center modal-bg z-50">
+  <div class="bg-gradient-to-br from-white/5 to-white/3 rounded-2xl p-6 w-full max-w-xl drop-shadow-2xl transform transition duration-700 scale-95"
+       id="nameModalInner">
+    <h2 class="text-2xl md:text-3xl font-extrabold text-white mb-2">Welcome — Enter Players</h2>
+    <p class="text-sm text-slate-200 mb-4">Player 1 will be <span class="font-semibold text-blue-400">X</span> and Player 2 will be <span class="font-semibold text-pink-400">O</span>.</p>
+    <form id="nameForm" class="grid gap-4">
+      <div class="flex gap-3 items-center">
+        <div class="w-14 h-14 rounded-lg bg-gradient-to-br from-slate-900 to-slate-800 flex items-center justify-center text-2xl text-blue-400 font-extrabold">X</div>
+        <input id="p1" required placeholder="Player 1 name (e.g., Ali)" class="flex-1 px-4 py-3 rounded-lg bg-white/5 placeholder:text-slate-300 outline-none text-white" />
+      </div>
+      <div class="flex gap-3 items-center">
+        <div class="w-14 h-14 rounded-lg bg-gradient-to-br from-slate-900 to-slate-800 flex items-center justify-center text-2xl text-pink-400 font-extrabold">O</div>
+        <input id="p2" required placeholder="Player 2 name (e.g., Sara)" class="flex-1 px-4 py-3 rounded-lg bg-white/5 placeholder:text-slate-300 outline-none text-white" />
+      </div>
+      <div class="flex justify-end gap-3 mt-1">
+        <button type="submit" class="px-5 py-2 rounded-lg bg-gradient-to-r from-pink-500 to-blue-500 text-black font-semibold shadow hover:scale-[1.02] transition">Start Game</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MAIN GAME AREA -->
+<div id="gameArea" class="w-full max-w-4xl hidden">
+
+  <!-- Scoreboard -->
+  <div class="flex items-center justify-between mb-6">
+    <!-- Left Player -->
+    <div class="flex items-center gap-4">
+      <div class="relative flex items-center gap-3">
+        <svg class="ring-svg" viewBox="0 0 48 48">
+          <defs><linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="var(--pink)"/><stop offset="1" stop-color="var(--blue)"/></linearGradient></defs>
+          <circle cx="24" cy="24" r="18" stroke="rgba(255,255,255,.06)" stroke-width="4" fill="none"></circle>
+          <circle id="ring1" cx="24" cy="24" r="18" stroke="url(#g1)" stroke-width="4" stroke-linecap="round" stroke-dasharray="113" stroke-dashoffset="113"></circle>
+        </svg>
+        <div class="text-left">
+          <div id="nameLeft" class="text-lg font-bold opacity-0 transform translate-y-2 transition-all">Player 1</div>
+          <div class="text-xs text-slate-300">Score: <span id="scoreLeft" class="font-semibold">0</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center: Rounds -->
+    <div class="text-center">
+      <div class="text-sm text-slate-300">Round</div>
+      <div id="roundBadge" class="text-xl font-extrabold px-3 py-1 rounded-lg bg-white/5">1 / 3</div>
+    </div>
+
+    <!-- Right Player -->
+    <div class="flex items-center gap-4">
+      <div class="relative flex items-center gap-3">
+        <div class="text-right">
+          <div id="nameRight" class="text-lg font-bold opacity-0 transform translate-y-2 transition-all">Player 2</div>
+          <div class="text-xs text-slate-300">Score: <span id="scoreRight" class="font-semibold">0</span></div>
+        </div>
+        <svg class="ring-svg" viewBox="0 0 48 48">
+          <defs><linearGradient id="g2" x1="0" x2="1"><stop offset="0" stop-color="var(--pink)"/><stop offset="1" stop-color="var(--blue)"/></linearGradient></defs>
+          <circle cx="24" cy="24" r="18" stroke="rgba(255,255,255,.06)" stroke-width="4" fill="none"></circle>
+          <circle id="ring2" cx="24" cy="24" r="18" stroke="url(#g2)" stroke-width="4" stroke-linecap="round" stroke-dasharray="113" stroke-dashoffset="113"></circle>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Board -->
+  <div class="relative flex flex-col md:flex-row gap-6 items-start">
+    <div id="boardWrap" class="mx-auto p-4 rounded-2xl bg-gradient-to-br from-white/2 to-white/5 shadow-xl">
+      <div id="board" class="grid grid-cols-3 gap-3 w-[320px] md:w-[420px]">
+        <!-- Cells will be inserted here -->
+      </div>
+    </div>
+    <div class="flex flex-col gap-3 items-center md:items-start">
+      <button id="quitBtn" class="px-4 py-2 rounded-lg bg-white/5 text-white hover:bg-white/10">Quit</button>
+      <div class="mt-4 text-sm text-slate-300 max-w-xs">
+        <p class="mb-2"><span class="font-semibold">Turn timer:</span> Players have 10 seconds to make their move.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Celebration Modal -->
+<div id="celebrate" class="fixed inset-0 z-50 hidden items-center justify-center">
+  <div class="bg-gradient-to-br from-pink-500/20 to-blue-500/20 rounded-3xl p-8 w-full max-w-md text-center drop-shadow-2xl celebrate-bg">
+    <h3 id="celebrateTitle" class="text-3xl font-extrabold mb-4 winner-glow">Congratulations!</h3>
+    <p id="celebrateMsg" class="text-xl text-white mb-6">You won the match! 🎉</p>
+    <div class="flex justify-center gap-4">
+      <button id="playAgain" class="px-6 py-3 rounded-lg bg-gradient-to-r from-pink-500 to-blue-500 text-white font-bold hover:scale-105 transition-transform" >
+        Play Again
+      </button>
+      <button id="goHome" class="px-6 py-3 rounded-lg bg-white/10 text-white hover:bg-white/20" >
+        Quit
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Balloon and Confetti Containers -->
+<div id="balloonContainer" class="pointer-events-none fixed inset-0 z-40"></div>
+<div id="confettiContainer" class="pointer-events-none fixed inset-0 z-30 overflow-hidden"></div>
+
+<!-- Developer Credit -->
+<div class="dev-credit">
+  Developed with ❤️ by <a href="https://abdullahtariq.dev" target="_blank" class="underline">Abdullah Tariq</a>
+</div>
+
+<script>
+// Game State
+const state = {
+  players: ['Player 1', 'Player 2'],
+  scores: [0, 0],
+  currentPlayer: 'X',
+  boardState: Array(9).fill(''),
+  round: 1,
+  maxRounds: 3,
+  perTurn: 10,
+  turnTimer: null,
+  turnLeft: 10,
+  isOver: false,
+  roundWinners: [] // Track winners of each round
+};
+
+// DOM Elements
+const elements = {
+  nameModal: document.getElementById('nameModal'),
+  nameForm: document.getElementById('nameForm'),
+  p1Input: document.getElementById('p1'),
+  p2Input: document.getElementById('p2'),
+  gameArea: document.getElementById('gameArea'),
+  nameLeft: document.getElementById('nameLeft'),
+  nameRight: document.getElementById('nameRight'),
+  scoreLeft: document.getElementById('scoreLeft'),
+  scoreRight: document.getElementById('scoreRight'),
+  roundBadge: document.getElementById('roundBadge'),
+  board: document.getElementById('board'),
+  ring1: document.getElementById('ring1'),
+  ring2: document.getElementById('ring2'),
+  celebrate: document.getElementById('celebrate'),
+  celebrateTitle: document.getElementById('celebrateTitle'),
+  celebrateMsg: document.getElementById('celebrateMsg'),
+  playAgainBtn: document.getElementById('playAgain'),
+  goHomeBtn: document.getElementById('goHome'),
+  quitBtn: document.getElementById('quitBtn'),
+  balloonContainer: document.getElementById('balloonContainer'),
+  confettiContainer: document.getElementById('confettiContainer')
+};
+
+// Winning combinations
+const WINNING_COMBOS = [
+  [0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
+  [0, 3, 6], [1, 4, 7], [2, 5, 8], // columns
+  [0, 4, 8], [2, 4, 6]             // diagonals
+];
+
+// Initialize the game
+function initGame() {
+  // Set up event listeners
+  elements.nameForm.addEventListener('submit', handleNameSubmit);
+  elements.playAgainBtn.addEventListener('click', () => window.location.href = 'rules.html');
+  elements.goHomeBtn.addEventListener('click', () => window.location.href = 'index.html');
+  elements.quitBtn.addEventListener('click', () => window.location.href = 'index.html');
+  
+  // Initialize rings
+  const CIRC = 2 * Math.PI * 18;
+  [elements.ring1, elements.ring2].forEach(ring => {
+    ring.style.strokeDasharray = CIRC;
+    ring.style.strokeDashoffset = CIRC;
+  });
+  
+  // Show modal with animation
+  const inner = document.getElementById('nameModalInner');
+  inner.classList.add('scale-95', 'opacity-0');
+  setTimeout(() => {
+    inner.classList.remove('scale-95', 'opacity-0');
+    inner.classList.add('scale-100', 'opacity-100', 'transition', 'duration-500');
+  }, 150);
+}
+
+// Handle name form submission
+function handleNameSubmit(e) {
+  e.preventDefault();
+  const p1Name = elements.p1Input.value.trim() || 'Player 1';
+  const p2Name = elements.p2Input.value.trim() || 'Player 2';
+  
+  state.players = [p1Name, p2Name];
+  state.scores = [0, 0];
+  state.roundWinners = [];
+  elements.nameLeft.textContent = `${p1Name} • X`;
+  elements.nameRight.textContent = `${p2Name} • O`;
+  
+  // Animate names in
+  animateNameIn();
+  
+  // Hide modal and show game area
+  elements.nameModal.classList.add('hidden');
+  elements.gameArea.classList.remove('hidden');
+  
+  // Build board and start game
+  buildBoard();
+  startGame();
+}
+
+// Animate player names
+function animateNameIn() {
+  elements.nameLeft.classList.remove('opacity-0', 'translate-y-2');
+  elements.nameLeft.classList.add('opacity-100', 'translate-y-0', 'transition-all', 'duration-500');
+  elements.nameRight.classList.remove('opacity-0', 'translate-y-2');
+  elements.nameRight.classList.add('opacity-100', 'translate-y-0', 'transition-all', 'duration-500');
+}
+
+// Build the game board
+function buildBoard() {
+  elements.board.innerHTML = '';
+  for (let i = 0; i < 9; i++) {
+    const cell = document.createElement('button');
+    cell.className = 'cell aspect-square p-0';
+    cell.dataset.index = i;
+    cell.addEventListener('click', () => handleCellClick(i, cell));
+    elements.board.appendChild(cell);
+  }
+}
+
+// Start the game
+function startGame() {
+  state.round = 1;
+  state.roundWinners = [];
+  elements.roundBadge.textContent = `${state.round} / ${state.maxRounds}`;
+  resetBoard();
+}
+
+// Handle cell click
+function handleCellClick(index, cell) {
+  if (state.isOver || state.boardState[index]) return;
+  
+  // Place current player's symbol
+  state.boardState[index] = state.currentPlayer;
+  drawSymbol(cell, state.currentPlayer);
+  
+  // Check for winner
+  const winCombo = checkWin();
+  if (winCombo) {
+    state.isOver = true;
+    const winnerIndex = state.currentPlayer === 'X' ? 0 : 1;
+    state.scores[winnerIndex]++;
+    state.roundWinners.push(winnerIndex); // Track the winner
+    updateScores();
+    setTimeout(() => {
+      endRound(state.players[winnerIndex]);
+    }, 800);
+    return;
+  }
+  
+  // Check for draw
+  if (state.boardState.every(cell => cell)) {
+    state.isOver = true;
+    state.roundWinners.push(null); // Track draw
+    setTimeout(() => {
+      endRound(null);
+    }, 800);
+    return;
+  }
+  
+  // Switch player
+  state.currentPlayer = state.currentPlayer === 'X' ? 'O' : 'X';
+  startTurn();
+}
+
+// Draw X or O in cell
+function drawSymbol(cell, symbol) {
+  if (symbol === 'X') {
+    cell.innerHTML = `
+      <svg viewBox="0 0 100 100" class="mx-auto">
+        <line x1="20" y1="20" x2="80" y2="80" stroke="${getComputedStyle(document.documentElement).getPropertyValue('--blue') || '#3b82f6'}" stroke-width="10" stroke-linecap="round">
+          <animate attributeName="x2" from="20" to="80" dur="120ms" fill="freeze" />
+        </line>
+        <line x1="80" y1="20" x2="20" y2="80" stroke="${getComputedStyle(document.documentElement).getPropertyValue('--blue') || '#3b82f6'}" stroke-width="10" stroke-linecap="round">
+          <animate attributeName="x2" from="80" to="20" dur="120ms" begin="120ms" fill="freeze" />
+        </line>
+      </svg>
+    `;
+  } else {
+    cell.innerHTML = `
+      <svg viewBox="0 0 100 100" class="mx-auto">
+        <circle cx="50" cy="50" r="30" fill="none" stroke="${getComputedStyle(document.documentElement).getPropertyValue('--pink') || '#ec4899'}" stroke-width="10" stroke-linecap="round" stroke-dasharray="188" stroke-dashoffset="188">
+          <animate attributeName="stroke-dashoffset" from="188" to="0" dur="240ms" fill="freeze" />
+        </circle>
+      </svg>
+    `;
+  }
+}
+
+// Check for winning combination
+function checkWin() {
+  for (const combo of WINNING_COMBOS) {
+    const [a, b, c] = combo;
+    if (state.boardState[a] && 
+        state.boardState[a] === state.boardState[b] && 
+        state.boardState[a] === state.boardState[c]) {
+      return combo;
+    }
+  }
+  return null;
+}
+
+// Start player turn with timer
+function startTurn() {
+  clearInterval(state.turnTimer);
+  state.turnLeft = state.perTurn;
+  updateRingProgress();
+  
+  state.turnTimer = setInterval(() => {
+    state.turnLeft--;
+    updateRingProgress();
+    
+    if (state.turnLeft <= 0) {
+      clearInterval(state.turnTimer);
+      skipTurn();
+    }
+  }, 1000);
+}
+
+// Update timer rings
+function updateRingProgress() {
+  const CIRC = 2 * Math.PI * 18;
+  const progress = (state.perTurn - state.turnLeft) / state.perTurn;
+  const offset = CIRC - (CIRC * progress);
+  
+  if (state.currentPlayer === 'X') {
+    elements.ring1.style.strokeDashoffset = offset;
+    elements.ring2.style.strokeDashoffset = CIRC;
+  } else {
+    elements.ring2.style.strokeDashoffset = offset;
+    elements.ring1.style.strokeDashoffset = CIRC;
+  }
+}
+
+// Skip turn when time runs out
+function skipTurn() {
+  state.currentPlayer = state.currentPlayer === 'X' ? 'O' : 'X';
+  startTurn();
+}
+
+// End the current round
+function endRound(winner) {
+  clearInterval(state.turnTimer);
+  state.isOver = true;
+  
+  if (state.round < state.maxRounds) {
+    state.round++;
+    elements.roundBadge.textContent = `${state.round} / ${state.maxRounds}`;
+    setTimeout(() => {
+      resetBoard();
+    }, 1000);
+  } else {
+    // Determine the overall winner based on round wins
+    const finalWinner = determineFinalWinner();
+    showCelebration(finalWinner);
+  }
+}
+
+// Determine the final winner based on round wins
+function determineFinalWinner() {
+  const p1Wins = state.roundWinners.filter(winner => winner === 0).length;
+  const p2Wins = state.roundWinners.filter(winner => winner === 1).length;
+  
+  if (p1Wins > p2Wins) {
+    return state.players[0];
+  } else if (p2Wins > p1Wins) {
+    return state.players[1];
+  } else {
+    return null; // It's a draw
+  }
+}
+
+// Reset the board for new round
+function resetBoard() {
+  state.boardState = Array(9).fill('');
+  state.currentPlayer = 'X';
+  state.isOver = false;
+  
+  // Clear cells
+  const cells = elements.board.querySelectorAll('.cell');
+  cells.forEach(cell => cell.innerHTML = '');
+  
+  // Reset timer rings
+  const CIRC = 2 * Math.PI * 18;
+  elements.ring1.style.strokeDashoffset = CIRC;
+  elements.ring2.style.strokeDashoffset = CIRC;
+  
+  startTurn();
+}
+
+// Update score display
+function updateScores() {
+  elements.scoreLeft.textContent = state.scores[0];
+  elements.scoreRight.textContent = state.scores[1];
+}
+
+// Show celebration
+function showCelebration(winner) {
+  elements.celebrateTitle.textContent = winner ? `${winner} wins!` : "It's a draw!";
+  elements.celebrateMsg.textContent = winner ? 
+    `${winner} is the champion! 🏆 (${state.scores[winner === state.players[0] ? 0 : 1]} wins)` : 
+    'Good game! Well played!';
+  elements.celebrate.classList.remove('hidden');
+  
+  createBalloons();
+  createConfetti();
+}
+
+// Create celebration balloons
+function createBalloons() {
+  elements.balloonContainer.innerHTML = '';
+  
+  for (let i = 0; i < 30; i++) {
+    const balloon = document.createElement('div');
+    balloon.className = 'balloon';
+    balloon.style.left = `${Math.random() * 100}%`;
+    balloon.style.background = `linear-gradient(135deg, rgba(255,255,255,.9), ${i % 2 ? 'rgba(236,72,153,0.95)' : 'rgba(59,130,246,0.95)'})`;
+    balloon.style.animationDelay = `${i * 0.1}s`;
+    elements.balloonContainer.appendChild(balloon);
+  }
+}
+
+// Create confetti effect
+function createConfetti() {
+  elements.confettiContainer.innerHTML = '';
+  const colors = ['#ec4899', '#3b82f6', '#ffffff', '#facc15', '#4ade80'];
+  
+  for (let i = 0; i < 200; i++) {
+    const confetti = document.createElement('div');
+    confetti.className = 'confetti';
+    
+    // Random properties
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    const size = Math.random() * 10 + 5;
+    const shape = Math.random() > 0.5 ? '50%' : '0';
+    
+    // Apply styles
+    confetti.style.width = `${size}px`;
+    confetti.style.height = `${size}px`;
+    confetti.style.borderRadius = shape;
+    confetti.style.backgroundColor = color;
+    confetti.style.left = `${Math.random() * 100}%`;
+    confetti.style.top = `-10px`;
+    
+    // Animation
+    const animationDuration = Math.random() * 3 + 2;
+    confetti.style.animation = `confettiFall ${animationDuration}s linear forwards`;
+    confetti.style.animationDelay = `${Math.random() * 0.5}s`;
+    
+    // Add to container
+    elements.confettiContainer.appendChild(confetti);
+  }
+}
+
+// Initialize the game when DOM is loaded
+document.addEventListener('DOMContentLoaded', initGame);
+
+</script>
+</body>
+</html>
